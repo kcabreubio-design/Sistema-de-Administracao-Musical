@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SAM ILHÉUS – Painel de Desempenho</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0d1117;--card:#161b22;--card2:#1e2530;--border:#30363d;
+    --accent:#1e88e5;--accent2:#43a047;--accent3:#e53935;
+    --gold:#f9a825;--purple:#7c4dff;--teal:#00bcd4;
+    --text:#e6edf3;--text2:#8b949e;--white:#fff;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Arial,sans-serif;min-height:100vh}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#0a1628 0%,#1e3a5f 50%,#0a1628 100%);
+    padding:18px 24px;border-bottom:2px solid var(--accent);
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .header-left{display:flex;align-items:center;gap:16px}
+  .header-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--accent),var(--purple));
+    border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px}
+  .header-title h1{font-size:1.35rem;font-weight:700;color:var(--white);letter-spacing:.5px}
+  .header-title p{font-size:.78rem;color:#90caf9;margin-top:2px}
+  .header-stats{display:flex;gap:12px;flex-wrap:wrap}
+  .hstat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+    border-radius:10px;padding:8px 16px;text-align:center}
+  .hstat .n{font-size:1.4rem;font-weight:700;color:var(--gold)}
+  .hstat .l{font-size:.7rem;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+
+  /* SEARCH BAR */
+  .search-bar{background:var(--card);padding:12px 20px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .search-bar input{flex:1;min-width:200px;background:var(--card2);border:1px solid var(--border);
+    color:var(--text);padding:8px 14px;border-radius:8px;font-size:.9rem;outline:none}
+  .search-bar input:focus{border-color:var(--accent)}
+  .search-bar select{background:var(--card2);border:1px solid var(--border);
+    color:var(--text);padding:8px 12px;border-radius:8px;font-size:.85rem;outline:none;cursor:pointer}
+  .search-bar select:focus{border-color:var(--accent)}
+  .btn-clear{background:var(--accent3);color:#fff;border:none;padding:8px 16px;
+    border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:600;white-space:nowrap}
+  .btn-clear:hover{background:#c62828}
+  .search-count{font-size:.82rem;color:var(--text2);white-space:nowrap}
+
+  /* MAIN LAYOUT */
+  .main-layout{display:grid;grid-template-columns:250px 1fr 280px;min-height:calc(100vh - 160px)}
+
+  /* SIDE PANELS */
+  .side-panel{background:var(--card);border-right:1px solid var(--border);overflow-y:auto;
+    max-height:calc(100vh - 160px);position:sticky;top:0}
+  .side-panel.right{border-right:none;border-left:1px solid var(--border)}
+  .panel-header{padding:14px 16px;background:var(--card2);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:2}
+  .panel-header h3{font-size:.88rem;font-weight:700;color:var(--text);text-transform:uppercase;
+    letter-spacing:.8px;display:flex;align-items:center;gap:8px}
+  .panel-header p{font-size:.72rem;color:var(--text2);margin-top:3px}
+  .panel-item{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);
+    cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .panel-item:hover{background:rgba(30,136,229,.15);border-left:3px solid var(--accent)}
+  .panel-item.active{background:rgba(30,136,229,.25);border-left:3px solid var(--accent);font-weight:600}
+  .panel-item.all-btn{background:rgba(249,168,37,.08);border-bottom:2px solid var(--border)}
+  .panel-item.all-btn:hover{background:rgba(249,168,37,.18)}
+  .panel-item.all-btn.active{background:rgba(249,168,37,.2);border-left:3px solid var(--gold)}
+  .item-name{font-size:.82rem;color:var(--text);flex:1;line-height:1.3}
+  .item-badge{background:var(--accent);color:#fff;border-radius:20px;
+    padding:2px 8px;font-size:.7rem;font-weight:700;white-space:nowrap;min-width:28px;text-align:center}
+  .item-badge.green{background:var(--accent2)}
+  .item-badge.gold{background:var(--gold);color:#000}
+
+  /* CENTER */
+  .center-panel{padding:16px;overflow-y:auto;max-height:calc(100vh - 160px)}
+
+  /* SECTION TITLE */
+  .section-title{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .section-title h2{font-size:1rem;font-weight:700;color:var(--text)}
+  .section-title span{font-size:.8rem;color:var(--text2);background:var(--card2);
+    padding:2px 10px;border-radius:20px;border:1px solid var(--border)}
+
+  /* KPI ROW */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:14px;text-align:center;border-top:3px solid var(--accent)}
+  .kpi.k2{border-top-color:var(--accent2)}
+  .kpi.k3{border-top-color:var(--gold)}
+  .kpi.k4{border-top-color:var(--purple)}
+  .kpi.k5{border-top-color:var(--teal)}
+  .kpi .num{font-size:1.6rem;font-weight:700;color:var(--white)}
+  .kpi .lbl{font-size:.7rem;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+
+  /* CHARTS GRID */
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .charts-grid.three{grid-template-columns:1fr 1fr 1fr}
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .chart-card.wide{grid-column:1/-1}
+  .chart-card h4{font-size:.8rem;font-weight:600;color:var(--text2);
+    text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;
+    display:flex;align-items:center;gap:6px}
+  .chart-card h4::before{content:'';display:inline-block;width:3px;height:14px;
+    background:var(--accent);border-radius:2px}
+  canvas{max-height:220px}
+
+  /* TABLE */
+  .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:14px;margin-bottom:12px;overflow:hidden}
+  .table-card h4{font-size:.8rem;font-weight:600;color:var(--text2);
+    text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;
+    display:flex;align-items:center;gap:6px}
+  .table-card h4::before{content:'';display:inline-block;width:3px;height:14px;
+    background:var(--gold);border-radius:2px}
+  .tbl-wrap{overflow-x:auto;max-height:320px;overflow-y:auto}
+  table{width:100%;border-collapse:collapse;font-size:.78rem}
+  thead tr{background:var(--card2);position:sticky;top:0;z-index:1}
+  th{padding:8px 10px;text-align:left;color:var(--text2);font-weight:600;
+    text-transform:uppercase;font-size:.7rem;letter-spacing:.4px;
+    border-bottom:2px solid var(--border);white-space:nowrap}
+  td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text);vertical-align:middle}
+  tr:hover td{background:rgba(30,136,229,.08)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.68rem;font-weight:600;white-space:nowrap}
+  .badge-nivel-c{background:#1b3a2a;color:#69f0ae}
+  .badge-nivel-o{background:#1a237e;color:#90caf9}
+  .badge-nivel-co{background:#3e2723;color:#ffcc80}
+  .badge-nivel-r{background:#4a148c;color:#e040fb}
+  .badge-nivel-e{background:#37474f;color:#b0bec5}
+  .badge-cargo-m{background:#1e3a5f;color:#64b5f6}
+  .badge-cargo-o{background:#1a3a2a;color:#a5d6a7}
+  .badge-cargo-i{background:#3e1f00;color:#ffb74d}
+  .badge-cargo-el{background:#3b1f4f;color:#ce93d8}
+  .badge-cargo-er{background:#4a0e0e;color:#ef9a9a}
+  .total-row{font-weight:700;color:var(--gold)}
+
+  /* DETAIL MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;
+    align-items:center;justify-content:center;padding:20px}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;
+    width:100%;max-width:900px;max-height:90vh;overflow-y:auto;position:relative}
+  .modal-header{padding:20px 24px 16px;background:var(--card2);
+    border-bottom:1px solid var(--border);border-radius:16px 16px 0 0;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    position:sticky;top:0;z-index:2}
+  .modal-header h2{font-size:1.1rem;font-weight:700;color:var(--white)}
+  .modal-header p{font-size:.8rem;color:var(--text2);margin-top:4px}
+  .modal-close{background:var(--accent3);color:#fff;border:none;width:32px;height:32px;
+    border-radius:8px;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .modal-body{padding:20px 24px}
+  .modal-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px}
+  .modal-kpi .kpi{padding:10px}
+  .modal-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .modal-charts canvas{max-height:180px}
+  @media(max-width:900px){
+    .main-layout{grid-template-columns:1fr}
+    .side-panel{max-height:200px;position:relative}
+    .charts-grid{grid-template-columns:1fr}
+    .modal-charts{grid-template-columns:1fr}
+  }
+  .empty{text-align:center;color:var(--text2);padding:40px;font-size:.9rem}
+  .tag{display:inline-flex;align-items:center;gap:4px;background:rgba(30,136,229,.15);
+    border:1px solid rgba(30,136,229,.3);color:#90caf9;border-radius:20px;
+    padding:4px 12px;font-size:.78rem;font-weight:600}
+  .tag.green{background:rgba(67,160,71,.15);border-color:rgba(67,160,71,.3);color:#a5d6a7}
+  .scrollbar::-webkit-scrollbar{width:5px}
+  .scrollbar::-webkit-scrollbar-track{background:transparent}
+  .scrollbar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  .bar-mini{height:4px;border-radius:2px;background:var(--accent);margin-top:4px;transition:.3s}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🎵</div>
+    <div class="header-title">
+      <h1>SISTEMA DE ADMINISTRAÇÃO MUSICAL</h1>
+      <p>Painel de Desempenho Interativo · Ilhéus e Região</p>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat"><div class="n" id="hs-total">544</div><div class="l">Total</div></div>
+    <div class="hstat"><div class="n" id="hs-inst">19</div><div class="l">Instrumentos</div></div>
+    <div class="hstat"><div class="n" id="hs-local">34</div><div class="l">Localidades</div></div>
+    <div class="hstat"><div class="n" id="hs-oficial">186</div><div class="l">Oficializados</div></div>
+  </div>
+</div>
+
+<!-- SEARCH BAR -->
+<div class="search-bar">
+  <span style="color:var(--text2);font-size:.85rem;white-space:nowrap">🔍 Filtrar:</span>
+  <input type="text" id="searchName" placeholder="Buscar por nome..."/>
+  <select id="filterInst"><option value="">Todos instrumentos</option></select>
+  <select id="filterLocal"><option value="">Todas localidades</option></select>
+  <select id="filterCargo"><option value="">Todos cargos</option></select>
+  <select id="filterNivel"><option value="">Todos níveis</option></select>
+  <button class="btn-clear" onclick="clearFilters()">✕ Limpar</button>
+  <span class="search-count" id="searchCount">544 registros</span>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main-layout">
+
+  <!-- LEFT: INSTRUMENTOS -->
+  <div class="side-panel scrollbar" id="leftPanel">
+    <div class="panel-header">
+      <h3>🎸 Instrumentos</h3>
+      <p>Clique para analisar</p>
+    </div>
+    <div id="instList"></div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center-panel scrollbar" id="centerPanel">
+    <!-- KPIs -->
+    <div class="section-title" style="margin-top:4px">
+      <h2 id="centerTitle">Visão Geral</h2>
+      <span id="centerSubtitle">todos os músicos</span>
+    </div>
+    <div class="kpi-row" id="kpiRow"></div>
+
+    <!-- CHARTS ROW 1 -->
+    <div class="charts-grid" id="chartsGrid1">
+      <div class="chart-card">
+        <h4>Distribuição por Instrumento</h4>
+        <canvas id="chartInst"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Distribuição por Nível</h4>
+        <canvas id="chartNivel"></canvas>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW 2 -->
+    <div class="charts-grid" id="chartsGrid2">
+      <div class="chart-card">
+        <h4>Distribuição por Cargo/Ministério</h4>
+        <canvas id="chartCargo"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Top Localidades</h4>
+        <canvas id="chartLocal"></canvas>
+      </div>
+    </div>
+
+    <!-- CHART ROW 3 -->
+    <div class="charts-grid" style="grid-template-columns:1fr">
+      <div class="chart-card">
+        <h4>Instrumentos × Nível (Stacked)</h4>
+        <canvas id="chartStack" style="max-height:260px"></canvas>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+      <h4>Lista Completa <span id="tableCountLabel" style="color:var(--text);font-size:.75rem;text-transform:none;letter-spacing:0;margin-left:4px"></span></h4>
+      <div class="tbl-wrap">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome</th>
+              <th>Instrumento</th>
+              <th>Localidade</th>
+              <th>Cargo/Ministério</th>
+              <th>Nível</th>
+            </tr>
+          </thead>
+          <tbody id="mainTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: LOCALIDADES -->
+  <div class="side-panel right scrollbar" id="rightPanel">
+    <div class="panel-header">
+      <h3>📍 Localidades</h3>
+      <p>Clique para analisar</p>
+    </div>
+    <div id="localList"></div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle"></h2>
+        <p id="modalSubtitle"></p>
+      </div>
+      <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-kpi" id="modalKpi"></div>
+      <div class="modal-charts">
+        <div class="chart-card">
+          <h4 id="modalChart1Title">Distribuição por Nível</h4>
+          <canvas id="modalChart1" style="max-height:180px"></canvas>
+        </div>
+        <div class="chart-card">
+          <h4 id="modalChart2Title">Distribuição por Cargo</h4>
+          <canvas id="modalChart2" style="max-height:180px"></canvas>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-bottom:14px">
+        <h4 id="modalChart3Title">Distribuição por Localidade</h4>
+        <canvas id="modalChart3" style="max-height:200px"></canvas>
+      </div>
+      <div class="table-card" style="margin-bottom:0">
+        <h4>Lista Completa</h4>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Nome</th><th>Instrumento</th><th>Localidade</th><th>Cargo</th><th>Nível</th></tr></thead>
+            <tbody id="modalTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW = [{"NOME": "ABRAÃO SILVA DE JESUS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "ADILSON FRANÇA DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ADOLFO FRANCISCO DE DEUS MENEZES BRITO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ALESSANDRO GOMES DOS SANTOS FILHO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "ALESSANDRO SANTANA NOLACIO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANDERSON GABRIEL MENEZES SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / ENSAIO"}, {"NOME": "ANDRÉ WILLIAN DOS SANTOS SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ANDREAS PEDRO MENEZES ANDRADEDE", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "AYLAN OLVEIRA RODRIGUES", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "CARLOS ROCHA DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CASSIANO NUNES VIANA JÚNIOR", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CAUA EDUARDO SANTOS DE SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "CLAUDEMIR SILVA DE OLIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CLEDINALDO LOPES SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "DANIEL SANTOS CARVALHO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - ALTO TEOTÔNIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "DARLEY SANTOS COSTA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - RAMAL DE BARREIRAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DAVI SILVA MARQUÊS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "DAVID ALVES OLIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "DAVID COELHO DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DAVID KAIK DE SOUZA MENDONÇA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "DAVID VICTOR LIMA DE CARVALHO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "DAVY LUCAS DULCINE SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DIEGO OLIVEIRA NASCIMENTO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "ENSAIO"}, {"NOME": "EDSON RIBEIRO BATISTA SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EDUARDO QUEIROZ DE JESUS MOREIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ELIAS ALLIX DE ARAÚJO SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EMANOEL FABRICIO SANTOS HALA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EMERSON DE OLIVEIRA LEITE", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ENZO SOUZA FRANÇA DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "EVERONILDO DANTAS DE SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "FABIANO DE JESUS DE OLIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "FABIO SANTOS DE JESUS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "FERNANDO MARINHO CONALFO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "GAEL SILVA SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "GENIVALDO NASCIMENTO DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GILBERTO BARRETO PEIXOTO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "UNA - PEDRA DE UNA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GUSTAVO HENRIQUE CARDOSO PEREIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "HEBERVAN JESUS DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HEITOR  HENRIQUE COUTINHO DE ALCANTRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "ISAAC ANDRADE DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "ISAC SOUZA MIRANDA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ISAQUE JESUS DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "ISMAEL OLIVEIRA LOPES", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "ISMAEL PORTO DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ISMAEL SOARES DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "IURY PEREIRA DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "JACI DE OLIVEIRA LUZ JUNIOR", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - RIBEIRA DAS PEDRAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JEOVA OLIVEIRA SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JEVERTON ELIAS VILAS BOAS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOABSON SOUZA  OLIIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOÃO HENRIQUE  SANTOS DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "JOÃO ITALO NASCIMENTO DE JESUS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOAO VITOR ALVES OLIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "JOAO VITOR VIEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOEDSOM DE OLIVEIRA GUERRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOMENILDO SANTOS AMARAL", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JONATAN DE SOUZA SANTOS SANT'ANA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JONATHAN OLIVEIRA JESUS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "JOSE ALBERTO DOS SANTOS FILHO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "JOSÉ NOBERTO SANTOS MATOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "JOSE RAIMUNDO DE JEJUS ARAUJO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSE WAGNER CARILO DE SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "KALEBE ARAÚJO DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KAUÃ MATOS DO NASCIMENTO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "LEANDRO LIMA DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LEVII CALAN MAIA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUCAS LEVI MENEZES DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUCAS SANTOS SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "LUCAS SILVA DE CARVALHO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MATEUS RODRIGO SANTOS DE JESUS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "MATEUS SALES BORGES", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MATHEUS  DA CRUZ OLIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MICHAEL DIAS DE OLIVEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MOISÉS GABRIEL OLIVEIRA LOMBARDO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MURILO DOS SANTOS BARROS MASSARRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MURILO GOMES COTIAS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "NIKOLAS ARAÚJO DOS SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / ENSAIO"}, {"NOME": "PAULO CESAR NUNES SANTANA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PEDRO BENJAMIM CORREIA DAMASCENO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PEDRO DE JESUS ARAÚJO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "PEDRO HENRIQUE FARIAS COSTA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "PEDRO HENRIQUE ROCHA SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / ENSAIO"}, {"NOME": "PEDRO JEFFERSON SOUZA CALIXTO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "ENSAIO"}, {"NOME": "PEDRO SAMUEL MENDES AMARAL", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "PEDRO WENDER FERNADES DA SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - RAMAL DE BARREIRAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "RAONY SILVA SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "RODRIGO VIEIRA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SAMUEL CARLOS SANTOS JUSTINO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SAMUEL HENRIQUE MENEZES SANTANA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SAMUEL SANTOS SOUZA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "SAMYK EMANOEL MENDES  SOUSA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "SAULO CRUZ", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "STEVEN LIMA AQUINO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "TÁRCIO BRITO CORREIA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "TIAGO BRITO CARDOSO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "VALDINEI COSTA SANTOS", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "VICTOR MIGUEL ALECRIM ARAÚJO", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "WELINGTON GABRIEL DOS SANTOS SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "WILLIAM MATOS SILVA", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "WILLIAN DE JESUS ALVES", "INSTRUMENTO": "VIOLINO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "JOEDSON JESUS DOS ANJOS", "INSTRUMENTO": "VIOLA", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSÉ RAIMUNDO ALMEIDA DA CRUZ", "INSTRUMENTO": "VIOLA", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "THIAGO MOTA SILVA", "INSTRUMENTO": "VIOLA", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "WALLACE SILVA MAIEIRA", "INSTRUMENTO": "VIOLA", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "EDEILTON DE JESUS PORTUGAL", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "FHAEL SOUZA OLIVEIRA", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "JULLYAN MENDES SILVA DA SILVA", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "LUAN DE JESUS SANTOS", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCAS FERREIRA LIMA", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PEDRO JEFFERSON SOUZA CALIXTO", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "SAMUEL COUTINHO SILVA", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "ZAQUEU DOS SANTOS DE JESUS", "INSTRUMENTO": "VIOLONCELO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ADAILTON OLIVEIRA DOS SANTOS", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DANIEL COUTINHO SILVA", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "DIEGO BRITO CARDOSO", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ERIC DE JESUS SILVA", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "ERLANO SILVA SANTOS", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "GUSTAVO DEL-REI LIMA", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "HANILTON NASCIMENTO DOS SANTOS", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ISAAC SANTOS SILVA", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "LUIZ HENRIQUE SANTOS DO NASCIMENTO", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "ENSAIO"}, {"NOME": "PEDRO DA SILVA MONTEIRO", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PEDRO HENRIQUE SOUZA SANTOS", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "SILVIO FONSECA OLIVEIRA", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "VITOR CONCEIÇAO DA SILVA", "INSTRUMENTO": "FLAUTA", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "AGNAILDO BEZERRA DA ROCHA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "AGNALDO DE JESUS ARAÚJO", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ARY SANTOS PINHEIRO", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "BRUNO DOS SANTOS NOVAIS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "CANDIDO RAMOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CARLOS EDYARDO CERQUEIRA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "UNA - PEDRA DE UNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "CLEBER MURILLO SILVA SAID", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "DANIEL DOS SANTOS DE JESUS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "DAVI DOS SANTOS REGIS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "DAVI LUCAS MENDES AMARAL", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "DAVI OLIVEIRA SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "DAVI SOUZA ALCANTARA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EBENÉZER PALMA DOS  SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "UNA - PEDRA DE UNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EDUARDO SILVA ANDRADE", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "UNA - PEDRA DE UNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "FABIO SANTOS DE OLIVEIRA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HENRY OLIVEIRA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JEFFERSON JESUS DOS SANTOS MENDES", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOÃO HENRIQUE SANTANA SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "JOELSON CONCEIÇÃO SANTOS DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - SANTA HELENA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOHNATAS SOUZA DOS SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSE HAMILTON", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSÉ MILTON CORRÊA DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "KALVIN COSTA NEVIS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KEVIN DA COSTA ABREU", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "KLEBSON SILVA DE SOUZA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "LUCAS LEVI  MENEZES DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "MAARCIO ALMEIDA MOTA DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MANOEL KAIQUE VAZ DE  SANTANA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARCOS ANTÔNIO  BORGES CARNEIRO", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ENCARREGADO REGIONAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MATHEUS DE JESUS BONFIM ALMEIDA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MICKAEL SANTOS DOS ANJOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "MIGEL MARCOS CONCEIÇÃO RIBEIRIBEIIRO", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PAULO CESAR GIL DE OLIVEIRA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PAULO VENÂNCIO OLIVEIRA SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "RAILSON PEREIRA SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "ENSAIO"}, {"NOME": "RENE MATOS SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "RENÊ OLIVEIRA DE CASTRO", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "RUAN SILVA SOUZA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "SAMUEL DA COSTA ABREU", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "TERENCIO DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "THÁSSIO NASCIMENTO SANTOS", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "TIAGO BONIFACIO DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "UBIRATÃ DAS NEVES BARBOSA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "WENDEL SILVA SOUZA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "WENDERSON BONIFACIO DA SILVA", "INSTRUMENTO": "CLARINETE", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "FELIPE GABRIEL SANTOS DA SILVA", "INSTRUMENTO": "OBOÉ", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EDILSON SILVA CHAVES", "INSTRUMENTO": "SAXOFONE SOPRANO CUR", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUCIANO PINHO SANTOS", "INSTRUMENTO": "SAXOFONE SOPRANO CUR", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DANIEL MARCOS SANTOS MARINHO", "INSTRUMENTO": "SAXOFONE SOPRANO RET", "LOCALIDADE": "ILHÉUS - VILA CACHOEIRA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "HEMERSON TOLENTINO ROCHA", "INSTRUMENTO": "SAXOFONE SOPRANO RET", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JULIANO MARQUES DOS SANTOS", "INSTRUMENTO": "SAXOFONE SOPRANO RET", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MILTON AMARAL DE CARVALHO JUNIOR", "INSTRUMENTO": "SAXOFONE SOPRANO RET", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ALEX SANDRO GONÇALVES DA SILVA JÚNIOR", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANDERSON GAMA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ANDERSON SANTA ANA MACHADO", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ANDRE SILVA DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "BEMAQSON REIS DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "ENSAIO"}, {"NOME": "BRUNO MATEUS PEREIRA SILVA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "BRUNO SANTOS SÁ", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CEZAR  LAUAN  SOARES  SILVA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "DAVI CARDOSO BASTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DAVI QUIRINO ARAÚJO", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "DEVANILDO BRITO DE SANTANA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DIEMERSON DOS SANTOS CANUTO", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - SANTA HELENA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EDSON JESUS LIMA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EGNALDO VENÃNCIO DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ELIVALDO BASTOS PIRES", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ELIZEU OLIVEIRA DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EMERSON SOUZA DA SILVA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "FLÁVIO MACENA BRANDÃO", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GABRIEL NASCIMENTO DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GABRIEL NASCIMENTO DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "GABRIEL PORTO DA SILVA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GELSON FRANÇA DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - SANTA HELENA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "ISMAEL BRASIL DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "ENSAIO"}, {"NOME": "JEFFERSON MAIA SOUZA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "JOQUIZAN RICARDO DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSE OLIVEIRA SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSE OLIVEIRA SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCAS ALVES DOS SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCAS DOS SANTOS NOVAES", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCAS DOS SANTOS NOVAIS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUIZ MAGNO DA SILVA NETO", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARCOS ANTONIO FARIAS COSTA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "PEDRO CASSIO DE SOUZA SILVA", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "THAVILLO NASCIMENTO SANTOS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "UELLINGTON MARQUES BACELAR", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "VICTOR NASCIMENTO DE JESUS", "INSTRUMENTO": "SAXOFONE ALTO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ALAFFE ROCHA DE SOUSA", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CARIOLANDO BATISTA DOS SANTOS", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "EVANIO BARBOSA", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JAILSON BATISTA DE JESUS", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JEFFREY SILVA DE CARVALHO", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOÃO PEDRO FAE MATOS", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MATEUS DOS SANTOS NOVAIS", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MATEUS SANTOS DE FREITAS", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "VANILSON SOUZA DE ARAUJO", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "WALDEMIR SANTOS", "INSTRUMENTO": "SAXOFONE TENOR", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCIANO MATOS LAWINSCKY", "INSTRUMENTO": "SAXOFONE BARÍTONO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSÉ GARCIA DA SILVA FILHO", "INSTRUMENTO": "CORNET", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ADEMAR DA COSTA LOPES", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ADEMAR SOUTO LOPES", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ADILSON SOUSA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CLAUDIO DE JESUS OLIVEIRA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DANIEL SANTOS COSTA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "CANAVIEIRAS - RAMAL DE BARREIRAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "EDVALDO FÉLIX DOS SANTOS", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "FABRICIO SANTOS DE OLIVEIRA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "GIDEON SANTOS DA SILVA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - NELSON COSTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "HUMBERTO MENDONÇA PINHEIRO", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JEFERSON SOARES BORGES DE SOUZA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOÃO DOS SANTOS OLIVEIRA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOILSON MAIA DOS SANTOS JÚNIOR", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JONATAS DE SOUZA GOMES", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSÉ RAIMUNDO SANTOS DE JESUS", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - VILA CACHOEIRA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSÉLIU DOS SANTOS FILHO", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSENALDO ALVES LIMA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "KAIQUE DA SILVA GOMES", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARCOS PAULO SILVEIRA BARBOSA", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MATEUS DUARTE", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MATHEUS GIMENES SILVA CAMPOS", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "REGINALDO DE JESUS ARAÚJO", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SAMUEL PEREIRA SANTOS", "INSTRUMENTO": "TROMPETE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "EVERALDO ANTONIO DOS SANTOS", "INSTRUMENTO": "FLUGELHORN", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LICIO MENDES", "INSTRUMENTO": "FLUGELHORN", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EDSON MATEUS DOS SANTOS RODRIGUES", "INSTRUMENTO": "TROMBONITO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "RJM"}, {"NOME": "JOSE ROBERTO DE JESUS SANTOS", "INSTRUMENTO": "TROMBONITO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ABNHER BARBOSA GOMES", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CASSIO DEONISIO DA SILVA", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EDIVALDO PEREIRA DA SILVA", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GILDEVAN COSTA COTIAS", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LIOMAR DE JESUS MOREIRA", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "RAFAEL ARAÚJO DA SILVA", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "REINAN DE JESUS OLIVEIRA", "INSTRUMENTO": "TROMBONE", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DAVI ALVES DÓREA LOPES", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DAVI RAMON MARTINS PINHO NASCIMENTO", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EDILSON ROCHA DA SILVA", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GILSON SILVA DE CARVALHO", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOSE SANTANA", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LEANDRO TELES SANTOS LOPES", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CULTO OFICIAL"}, {"NOME": "LENILDO DE JESUS SANTANA", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LENILDO JESUS SANTANA", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCAS DUARTE", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MAICON SALES BORGES", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MOISÉS BORGES ANDRADE DOS SANTOS", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "PAULO HENRIQUE SANTOS DA SILVA", "INSTRUMENTO": "EUPHONIUM", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "AGNALDO SANTOS DE ABREU JUNIOR", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ELVIS MARCOS SANTOS SILVA", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GABRIEL SANTOS NOVAIS", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOALES ALVES DOS SANTOS LIMA", "INSTRUMENTO": "TUBA", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCAS BORGES LAWINSCKY", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "PEDRO JOSÉ DOS SANTOS ANDRADE", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "INSTRUTOR", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ROBERTO GESTEIRA BATISTA", "INSTRUMENTO": "TUBA", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ROBSON DE SOUZA NOVAIS", "INSTRUMENTO": "TUBA", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ENCARREGADO LOCAL", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ROGERIO DEL REI MOTA", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SÉRGIO DANIEL COSTA LACERDA", "INSTRUMENTO": "TUBA", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "MÚSICO", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ADNA SANTOS ALMEIDA OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ADRIANA BASTOS DOS SANTOS ARAÚJO DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ADRIANA NASCIMENTO DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ADRÍSSIA NASCIMENTO DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ALANA FRANCISCA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ALESSANDRA APARECIDA SANTOS LIMA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ALEXSANDRA OLIVEIRA NUNES DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ALICE GOMES DE CARVALHO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "ALICE SILVA DE JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "ALICIA SOUZA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ALMERINDA DOS SANTOS BRANDÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "AMANDA BEATRIZ SILVA CAMPOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "AMANDA NATHÁLIA PINHEIRO VENÂNCIO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA BEATRIZ OLIVEIRA DE SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "ANA BEATRIZ SOUZA NASCIMENTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA CLARA DOS SANTOS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "ANA CRISTINA DOS SANTOS BATISTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "ANA JÚLIA DE MATOS CASTRO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA JÚLIA FAZA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA JÚLIA GOMES CORDEIRO ROCHA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "ANA KAROLINA OLIVEIRA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "ANA KEZIA SANTOS LESSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ANA LARA LEMOS DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA LUCIA VIROLI SALES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA LUIZA SOUZA MENEZES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA LYVIA DOS ANJOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "ANA NEIDE", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA NEIDE SOUZA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA VITORIA DOS SANTOS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANA VITORIA SANTOS PALAFOZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANDRESSA OLIVEIRA LUZ SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "ANDREYA BASTOS DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANGELICA ARAUJO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ANGELICA CONCEIÇÃO DOS SANTOS ELÓI", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANIFFE  ROCHA  DE SOUSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANNA JÚLIA LIMA DE CARVALHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "ANNA KAROLYNA SILVA DE  OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANNA LUIZA CÉZAR OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ANNAH CRISTIM GUSMÃO MASSARRA BARROS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ARIANA OLIVEIRA DE JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "AYSLA VITORIA DE OLIVEIRA PEREIRA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "BIANCA AMARAL DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - ÁGUAS DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "BRENDA NATHIELLY SANTOS PIRES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "CALLINE SILVA SOUZA GONÇALVES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "CAMILA ARAÚJO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CAMILY SILVA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "CAMYLA DOS SANTOS GOMES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "CARINE DOS SANTOS AMORIM LEITE", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CARMEM GOMES DA SILVA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CAROLAINE DA CRUZ SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "CAROLAINE SANTOS DE JESUS MATOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CASSIA EVELLYN SANTOS DOS ANJOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CATINA FOS SANROS GOMES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CELIA OLIVEIRA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "ENSAIO"}, {"NOME": "CINTIA SOARES DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CLÍNDIA MENDES MOURA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "COSMIRA NASVIMENTO DE JESUS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CRISTIANA RODRIGUES DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CRISTIANE DOS SANTOS DE JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "CRISTIANE DOS SANTOS DE JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DANYELLE MOURA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DAYANE DA SILVA LEITÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "DÉBORA BORGES CARNEIRO LAWINSCKY", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DÉBORA CARLA SILVA LEÃO DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DÉBORA DA COSTA MOURA PORTUGAL", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DEBORA DOS SANTOS CARDOSO PINHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DIOVANA NASCIMENTO DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "DOMENICK DÁLETHY LEÃO SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ECLIDEANE FRANÇA DA SILVA ROCHA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "EDNA CLAUDINA DE JESUS DAS NEVES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EDNALVA SANTOS  SOUZA DIAS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EDNARA BATBARA SILVA NEIVA DE DOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ELIANA DOS SANLOS BATISTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ELIENE DE JESUS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ELITA SILVA ABREU DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ELOAH CLARA SOUZA CALIXTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ELYZANGELA APARECIDA VIEIRA PORTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "EMILLY JESUS DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EMILLY NASCIMENTO DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EOSDETH MAYANNE MENDES SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EOSDITHA MAYANNE ME DES SOUSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ERIKA MARTINS BRRNINI", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ESTER DE JESUS BARROS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ESTER DE LIVEIRA MENDES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "ESTER SANTANA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "ESTHER VANESSA DOS SANTOS TEIXEIRA SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "EVELYN NOEMY SANTOS OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "GABRIELA SOUSA LUZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "GABRIELLE ALVES DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GEANE DE JESUS ARAÚJO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "GEMIMA GOMES DE CARVALHO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GEOVANNA NASCIMENTO DE MORAES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "GILMARA NASCIMENTO DA FONSECA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "GIRLANDIA GESTEIRA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GISELE BADU DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "GRASIELLE EVANGELISTA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "GRAZIELA OLIVEIRA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "GREEYCE ELLEN DA SILVA LISBOA DE ABREU", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "HAICA SILVA NASCIMENTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HANNA REBECA DOS SANTOS TEIXERA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HELENA LIMA CÉSAR", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HELENA PEREIRA CRUZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "HELOISA LIMA MARTINS BATISTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HELOYSA SANTOS PALAFOZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "HYLARY SANTOS DE ASSIS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - RAMAL DE BARREIRAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "IARA JESUS DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "INÊS VANESSA DOS SANTOS VIANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "IONARA BARBOSA DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ISABEL CRISTINA FERREIRA NUNES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ISANGELA DE SOUSA MENDES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ITAMARA ALVES ESCOBAR JORDÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ITAMARA ALVES ESCOBAR JORDÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "IVANA SOARES BORGES DE SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "IVANILDES DE SOUZA NUNES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JACIRLEIDE ALVES DOS SANTOS NOVAIS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JAINE E JESUS CAJÁ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JAMILE PEREIRA DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JAQUELINE DA SILVA MONTEIRO ROSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NELSON COSTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JAQUELINE SANTOS REIS ARAUJO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "JECIANE OLIVEIRA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "JEISIANE SILVEIRA DA CONCEIÇÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JEMIMA OLIVEIRA RODRIGUES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JEOVANA NASIMENTO FE MORAS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JÉSSICA SILVEIRA DA CONCEIÇÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JESUA RAMOS DA COSTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JHENIFER RIBEIRO AMARAL", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JOANA PAULA SANTOS DA ROCHA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOCIARA MENDES CARDOSO BASTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOSEILMA HONORIO DE OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOSIANE SOUZA OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JOSINILDES GUIMARÃES DA SILVA NASCIMENTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JUCILANE JACOME  DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JUCILANE JÁCOME DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JULIA FERNANDA OLIVEIRA NUNES SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JULIA NEVES DE OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "JULIANY GIMENES SILVA CAMPOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "JUSSOLENESANTOS DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KAILA LAÍS MONTEIRO ROSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NELSON COSTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KARINA DIVINO SILVA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KARLA ESTHER FARIAS COSTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KETELEN REBECA DÓREA LOPES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "KETLYN OLIVEIRA ROCHA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "KEYLA COSTA DA SILVA BENEVIDES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NELSON COSTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "KHEYLA DE JESUS LIMA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / ENSAIO"}, {"NOME": "LAISE ALVIM SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LAIZA FERNANDA PEREIRA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LARISSA SILVA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LARRISA SANTOS AMARAL DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - ÁGUAS DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LAVINIA LÍVIA SANTOS SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LAYNE GUIMARÃES DO NASCIMENTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LETÍCIA BATISTA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "LETÍCIA CARVALHO SILVA REIS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LÍGIA CHRISTINA MAIA DE OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - PEDRA DE UNA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LILIAN ALMEIDA COSTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "LISA PEREIRA CRUZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LÍVIA CORREIA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LORENA GUSMÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LORRANA SOUZA DE SANTANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LOTENA GUSMÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUCIANA BATISTA SANT ANA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUCIENE FERREIRA DE SOUZA RODRIGUES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUCIMAR LOPES SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "LUDYMILI MARTINS SOUSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUIZA ALVIM SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "LUIZA DOS SANTOS BATISTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MAGNOGLEIDES MENDES MOURA CARNEIRO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MAIANE LEITE PINHEIRO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MAIRA LEITE PINHEIRO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MANUELA NERY QUEIROZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "MARIA DA GLORIA DE JESUS ARAÚJO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARIA EDUARDA DE OLIVEIRA TAVARES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARIA EDUARDA SANTANA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARIA ELIENE SANTOS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARIA ESPERANCA SILVA DE ARAÚJO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "MARIA GRESSY CARVALHO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARIA ILMA MARTINS SENA SANTANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - SERRA GRANDE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "MARIA LUIZA CARVALHO LIMA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "MARIA RAIMUNDA VIEIRA OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CASTELO NOVO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARIA REGINA PIMENTAL FREIRE", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARIA SILENE RAMOS DA COSTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARIA VITÓRIA ATAÍDE DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARIELY DE JESUS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - POVOADO DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "MARINA MOURA CARNEIRO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "MARINEIA PEREIRA PEIXOTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MARISA FERNANDES DOS SANTOS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - RAMAL DE BARREIRAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARTA SAMPAIO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MARTA SOUZA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MELISSA PEREIRA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MICHELLE EVELYN SOUZA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "MIDIÃ SILVA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "MIRIÃ SELMA DE SOUZA LIMA DE ARAÚJO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MIRIÃ SILVA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MIRIAN DO HORA MASIEL", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MÔNICA  SILVA  DE OLIVEIRA  LENOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SALOBRINHO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "MONICA DOS SANTOS ALVES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MONICA DULCINI GAMA SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MONIQUE  RIBEIRO BEZERRA CRUZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "MONIQUE RIBEIRO BIZERRA CRUZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "NAAMA ROCHA LIMA SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "NATHALI BOMFIM LOPES TELES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "NATHALI NASCIMENTO SANTANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "NATHALY NASCIMENTO SANTANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "NEUCILAN ALMEIDA COSTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "NINA GUALBERTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "NOEMI SANTOS DE CARVALHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - ÁGUAS DE OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "PAULA RENATA DOS SANTOS BARRETO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PAULA RENATA SANTOS BARRETO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PRISCILA DE JESUS SANTOS BARBOZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - PRAIA DOS LENÇÓIS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "PRISCILA DUARTE CORREIA DAMASCENO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "PRISCILA KELLEN SILVA CAMPOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - VILA SÃO JOÃO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "PRISCILA RAMOS SANTANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "RAFAELA NERY QUEIROZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / CULTO OFICIAL"}, {"NOME": "RAQUEL CORREIA DAMASCENO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "RAQUEL DA COSTA MOURA DE CARVALHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "RAQUEL DA SILVA  GOMES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "RAQUEL FIGUEREDO CARVALHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "RAVELI COSTA SANTOS DE OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "RAYKA SANTOS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "RAYNNE SANTOS VIANA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - PEDRA DE UNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "REBECA ALVES ESCOBAR JORDÃO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "REBECA PEREIRA SAMPAIO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "REBEKA BISPO PINHEIRO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "RHALYANA SANTOS MACHADO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "RILARY KETLYN DOS ANJOS MENDES", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "RITA DE CASSIA SOUZA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ROMILDA DE SOUZA LIMA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ITACARÉ - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "ROSÂNGELA BADÚ DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "ROSIANE ALVES DOS SANTOS LIMA DE CARVALHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "RUTH SANTOS MATOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SAMARA DOS SANTOS DE JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SAMILLY SANDES DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SAMILLY SANTOS DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "SARA DUARTE CORREIA DE SOUZA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DA VITÓRIA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SARA LÚCIA DA COSTA MOURA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - NOSSA SENHORA DA VITÓRIA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SARA VITÓRIA MENEZES DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SARA VITÓRIA MENEZES DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "SIDINÉA DOS SANTOS NOLACIO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SILVIA ARAGÃO BONIFACIO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - JARDIM BURUDANGA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SILVIA PATRÍCIA BARBOSA ARAUJO CARILO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SÍLVIA SOUZA DE OLIVEIRA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TEOTONIO VILELA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SIRLEYDE LOUREIRO  SANTOS DE  JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "SOANE CRISTINA MELO VIROLI", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - TAPERA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SOFHIA LORRANE SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - OLIVENÇA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SUZANA BEATRIZ DA SILVA NASCIMENTO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - IGUAPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "SUZY SANTOS LIMA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "TAILANE DE JESUS SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "TAISLANE SANTOS PALAFOZ", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "TAYNARA DOS SANTOS PINHO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - WALDECK ORNELAS", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "THAENY TORQUATO ARAÚJO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "THAILLANY NASCIMENTO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "THAILLANY NASCMENTO SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BARRA DE ITAÍPE", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "THAISSA SOUZA DE LIMA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CULTO OFICIAL"}, {"NOME": "THAMYRES OLIVEIRA DE ARAUJO DE JESUS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CONQUISTA", "CARGO/MINISTÉRIO": "INSTRUTORA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "THAYSSA SOUZA DE LIMA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - SÃO JOSÉ", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / OFICIALIZADO(A)"}, {"NOME": "THIARE COELHO MIRALHA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "CANAVIEIRAS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM"}, {"NOME": "VALDICLEA QUERINO DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "URUÇUCA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "VALDIELE DE JESUS SALGADO", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "OFICIALIZADO(A)"}, {"NOME": "VALERIA ALVES MOTA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "UNA - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "VANESSA FERNANDES DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO DO PEDRO", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "VICTORIA JULIANA BOMFIM", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CAROBEIRA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "VITORIA CONCEIÇAO DA SILVA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - BANCO CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "VÍVIA MARCELINO ROSA", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - CENTRAL", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "RJM / ENSAIO"}, {"NOME": "YTALLY PEREIRA DOS SANTOS", "INSTRUMENTO": "ÓRGÃO", "LOCALIDADE": "ILHÉUS - AVENIDA ITABUNA", "CARGO/MINISTÉRIO": "ORGANISTA", "NIVEL": "CANDIDATO(A)"}, {"NOME": "TOTAL: 543", "INSTRUMENTO": "NÃO INFORMADO", "LOCALIDADE": "NÃO INFORMADO", "CARGO/MINISTÉRIO": "NÃO INFORMADO", "NIVEL": "NÃO INFORMADO"}];
+
+// Color palettes
+const COLORS = ['#1e88e5','#43a047','#f9a825','#7c4dff','#e53935','#00bcd4','#ff7043','#66bb6a','#ab47bc','#ef5350','#26c6da','#8d6e63','#78909c','#d4e157','#ff8a65','#26a69a','#5c6bc0','#ec407a','#ffa726'];
+const NIVEL_COLORS = {'CANDIDATO(A)':'#f9a825','OFICIALIZADO(A)':'#1e88e5','CULTO OFICIAL':'#43a047','RJM':'#7c4dff','RJM / OFICIALIZADO(A)':'#5c6bc0','RJM / CULTO OFICIAL':'#2e7d32','ENSAIO':'#78909c','RJM / ENSAIO':'#607d8b','NÃO INFORMADO':'#37474f'};
+const CARGO_COLORS = {'MÚSICO':'#1e88e5','ORGANISTA':'#43a047','INSTRUTOR':'#ff7043','INSTRUTORA':'#ec407a','ENCARREGADO LOCAL':'#7c4dff','ENCARREGADO REGIONAL':'#e53935','NÃO INFORMADO':'#37474f'};
+
+let activeInst = null, activeLocal = null;
+let charts = {};
+let modalCharts = {};
+let currentData = [...RAW];
+
+function count(arr, key) {
+  const m = {};
+  arr.forEach(r => { const v = r[key]||''; m[v] = (m[v]||0)+1; });
+  return m;
+}
+function sortObj(o) {
+  return Object.entries(o).sort((a,b)=>b[1]-a[1]);
+}
+
+function nBadge(n) {
+  const m = {'CANDIDATO(A)':'badge-nivel-c','OFICIALIZADO(A)':'badge-nivel-o','CULTO OFICIAL':'badge-nivel-co','RJM':'badge-nivel-r','RJM / OFICIALIZADO(A)':'badge-nivel-o','RJM / CULTO OFICIAL':'badge-nivel-co','ENSAIO':'badge-nivel-e','RJM / ENSAIO':'badge-nivel-e'};
+  return `<span class="badge ${m[n]||'badge-nivel-e'}">${n}</span>`;
+}
+function cBadge(c) {
+  const m = {'MÚSICO':'badge-cargo-m','ORGANISTA':'badge-cargo-o','INSTRUTOR':'badge-cargo-i','INSTRUTORA':'badge-cargo-i','ENCARREGADO LOCAL':'badge-cargo-el','ENCARREGADO REGIONAL':'badge-cargo-er'};
+  return `<span class="badge ${m[c]||'badge-cargo-m'}">${c}</span>`;
+}
+
+function buildLists() {
+  // Instruments
+  const ic = count(RAW,'INSTRUMENTO');
+  const sorted = sortObj(ic);
+  let html = `<div class="panel-item all-btn active" id="inst-all" onclick="selectInst(null)">
+    <span class="item-name">🎵 Todos os Instrumentos</span>
+    <span class="item-badge gold">${RAW.length}</span></div>`;
+  sorted.forEach(([k,v],i) => {
+    html += `<div class="panel-item" id="inst-${k.replace(/[^a-z0-9]/gi,'_')}" onclick="selectInst('${k.replace(/'/g,"\'")}')">
+      <span class="item-name">${k}</span><span class="item-badge">${v}</span></div>`;
+  });
+  document.getElementById('instList').innerHTML = html;
+
+  // Localities
+  const lc = count(RAW,'LOCALIDADE');
+  const lsorted = sortObj(lc);
+  let lhtml = `<div class="panel-item all-btn active" id="local-all" onclick="selectLocal(null)">
+    <span class="item-name">📍 Todas as Localidades</span>
+    <span class="item-badge gold">${RAW.length}</span></div>`;
+  lsorted.forEach(([k,v]) => {
+    lhtml += `<div class="panel-item" id="local-${k.replace(/[^a-z0-9]/gi,'_')}" onclick="selectLocal('${k.replace(/'/g,"\'")}')">
+      <span class="item-name">${k}</span><span class="item-badge green">${v}</span></div>`;
+  });
+  document.getElementById('localList').innerHTML = lhtml;
+}
+
+function buildSelects() {
+  const insts = [...new Set(RAW.map(r=>r['INSTRUMENTO']))].sort();
+  const locals = [...new Set(RAW.map(r=>r['LOCALIDADE']))].sort();
+  const cargos = [...new Set(RAW.map(r=>r['CARGO/MINISTÉRIO']))].sort();
+  const niveis = [...new Set(RAW.map(r=>r['NIVEL']))].sort();
+  const si = document.getElementById('filterInst');
+  insts.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; si.appendChild(o); });
+  const sl = document.getElementById('filterLocal');
+  locals.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sl.appendChild(o); });
+  const sc = document.getElementById('filterCargo');
+  cargos.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sc.appendChild(o); });
+  const sn = document.getElementById('filterNivel');
+  niveis.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sn.appendChild(o); });
+}
+
+function getFiltered() {
+  const nm = document.getElementById('searchName').value.trim().toUpperCase();
+  const fi = document.getElementById('filterInst').value;
+  const fl = document.getElementById('filterLocal').value;
+  const fc = document.getElementById('filterCargo').value;
+  const fn = document.getElementById('filterNivel').value;
+  return RAW.filter(r =>
+    (!nm || r['NOME'].includes(nm)) &&
+    (!fi || r['INSTRUMENTO']===fi) &&
+    (!fl || r['LOCALIDADE']===fl) &&
+    (!fc || r['CARGO/MINISTÉRIO']===fc) &&
+    (!fn || r['NIVEL']===fn)
+  );
+}
+
+function clearFilters() {
+  document.getElementById('searchName').value='';
+  document.getElementById('filterInst').value='';
+  document.getElementById('filterLocal').value='';
+  document.getElementById('filterCargo').value='';
+  document.getElementById('filterNivel').value='';
+  activeInst=null; activeLocal=null;
+  updateActiveStyle();
+  renderCenter(RAW);
+}
+
+function updateActiveStyle() {
+  document.querySelectorAll('#instList .panel-item').forEach(el=>{
+    el.classList.remove('active');
+    if(!activeInst && el.id==='inst-all') el.classList.add('active');
+    if(activeInst && el.id===`inst-${activeInst.replace(/[^a-z0-9]/gi,'_')}`) el.classList.add('active');
+  });
+  document.querySelectorAll('#localList .panel-item').forEach(el=>{
+    el.classList.remove('active');
+    if(!activeLocal && el.id==='local-all') el.classList.add('active');
+    if(activeLocal && el.id===`local-${activeLocal.replace(/[^a-z0-9]/gi,'_')}`) el.classList.add('active');
+  });
+}
+
+function selectInst(inst) {
+  activeInst = inst;
+  updateActiveStyle();
+  const data = inst ? RAW.filter(r=>r['INSTRUMENTO']===inst) : RAW;
+  if(inst) {
+    openModal('instrument', inst, data);
+  }
+  renderCenter(getFiltered());
+}
+
+function selectLocal(local) {
+  activeLocal = local;
+  updateActiveStyle();
+  const data = local ? RAW.filter(r=>r['LOCALIDADE']===local) : RAW;
+  if(local) {
+    openModal('localidade', local, data);
+  }
+  renderCenter(getFiltered());
+}
+
+function openModal(type, label, data) {
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('modalTitle').textContent = label;
+  const niveis = Object.values(NIVEL_COLORS);
+  const nc = count(data,'NIVEL'); const nsorted = sortObj(nc);
+  const cc = count(data,'CARGO/MINISTÉRIO'); const csorted = sortObj(cc);
+
+  let subtitle = '';
+  if(type==='instrument') {
+    subtitle = `${data.length} músico(s) · ${Object.keys(count(data,'LOCALIDADE')).length} localidade(s)`;
+    document.getElementById('modalChart3Title').textContent = 'Distribuição por Localidade';
+  } else {
+    subtitle = `${data.length} músico(s) · ${Object.keys(count(data,'INSTRUMENTO')).length} instrumento(s)`;
+    document.getElementById('modalChart3Title').textContent = 'Distribuição por Instrumento';
+  }
+  document.getElementById('modalSubtitle').textContent = subtitle;
+
+  // KPIs
+  const ofic = data.filter(r=>r['NIVEL'].includes('OFICIALIZADO')).length;
+  const cand = data.filter(r=>r['NIVEL']==='CANDIDATO(A)').length;
+  const instr = data.filter(r=>r['CARGO/MINISTÉRIO'].startsWith('INSTRU')).length;
+  const enc = data.filter(r=>r['CARGO/MINISTÉRIO'].startsWith('ENCARR')).length;
+  document.getElementById('modalKpi').innerHTML = `
+    <div class="kpi"><div class="num">${data.length}</div><div class="lbl">Total</div></div>
+    <div class="kpi k2"><div class="num">${ofic}</div><div class="lbl">Oficializados</div></div>
+    <div class="kpi k3"><div class="num">${cand}</div><div class="lbl">Candidatos</div></div>
+    <div class="kpi k4"><div class="num">${instr}</div><div class="lbl">Instrutores</div></div>
+    <div class="kpi k5"><div class="num">${enc}</div><div class="lbl">Encarregados</div></div>`;
+
+  // Charts
+  destroyCharts(modalCharts);
+  modalCharts['c1'] = makeChart('modalChart1','pie',nsorted.map(x=>x[0]),nsorted.map(x=>x[1]),nsorted.map(x=>NIVEL_COLORS[x[0]]||'#555'));
+  modalCharts['c2'] = makeChart('modalChart2','doughnut',csorted.map(x=>x[0]),csorted.map(x=>x[1]),csorted.map(x=>CARGO_COLORS[x[0]]||'#555'));
+  const third = type==='instrument' ? count(data,'LOCALIDADE') : count(data,'INSTRUMENTO');
+  const tsorted = sortObj(third).slice(0,12);
+  modalCharts['c3'] = makeChart('modalChart3','bar',tsorted.map(x=>x[0]),tsorted.map(x=>x[1]),COLORS,true);
+
+  // Table
+  let rows = data.map((r,i)=>`<tr>
+    <td>${i+1}</td><td><strong>${r['NOME']}</strong></td>
+    <td><span class="tag">${r['INSTRUMENTO']}</span></td>
+    <td style="font-size:.75rem;color:var(--text2)">${r['LOCALIDADE']}</td>
+    <td>${cBadge(r['CARGO/MINISTÉRIO'])}</td>
+    <td>${nBadge(r['NIVEL'])}</td></tr>`).join('');
+  document.getElementById('modalTbody').innerHTML = rows;
+}
+
+function closeModal(e) {
+  if(e.target===document.getElementById('modalOverlay')) closeModalBtn();
+}
+function closeModalBtn() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  destroyCharts(modalCharts);
+}
+
+function destroyCharts(obj) {
+  Object.values(obj).forEach(c=>{ if(c) c.destroy(); });
+  for(const k in obj) delete obj[k];
+}
+
+function makeChart(id, type, labels, data, colors, horizontal=false) {
+  const ctx = document.getElementById(id);
+  if(!ctx) return null;
+  if(charts[id]) { charts[id].destroy(); delete charts[id]; }
+  const isBar = type==='bar';
+  const cfg = {
+    type, data: {
+      labels,
+      datasets:[{
+        data,
+        backgroundColor: Array.isArray(colors)?colors:colors,
+        borderColor: isBar?'transparent':undefined,
+        borderWidth: isBar?0:2,
+        borderRadius: isBar?4:undefined,
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      indexAxis: horizontal?'y':'x',
+      plugins:{
+        legend:{ display:!isBar, position:'right', labels:{color:'#8b949e',font:{size:10},boxWidth:12,padding:8} },
+        tooltip:{callbacks:{label:function(c){
+          const total=c.dataset.data.reduce((a,b)=>a+b,0);
+          const pct=((c.raw/total)*100).toFixed(1);
+          return ` ${c.raw} (${pct}%)`;
+        }}}
+      },
+      scales: isBar?{
+        x:{ticks:{color:'#8b949e',font:{size:9},maxRotation:35},grid:{color:'rgba(255,255,255,.05)'}},
+        y:{ticks:{color:'#8b949e',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'},beginAtZero:true}
+      }:{}
+    }
+  };
+  const ch = new Chart(ctx, cfg);
+  return ch;
+}
+
+function makeStackedChart(id, data) {
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  if(charts[id]) { charts[id].destroy(); delete charts[id]; }
+  const insts = sortObj(count(data,'INSTRUMENTO')).slice(0,12).map(x=>x[0]);
+  const nivelList = Object.keys(NIVEL_COLORS);
+  const datasets = nivelList.map((nv,ni)=>({
+    label: nv,
+    data: insts.map(inst => data.filter(r=>r['INSTRUMENTO']===inst&&r['NIVEL']===nv).length),
+    backgroundColor: NIVEL_COLORS[nv],
+    borderWidth:0, borderRadius:2,
+  }));
+  charts[id] = new Chart(ctx,{
+    type:'bar',
+    data:{labels:insts,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{
+        legend:{display:true,position:'bottom',labels:{color:'#8b949e',font:{size:9},boxWidth:10,padding:6}},
+        tooltip:{mode:'index',intersect:false}
+      },
+      scales:{
+        x:{stacked:true,ticks:{color:'#8b949e',font:{size:9},maxRotation:30},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{stacked:true,ticks:{color:'#8b949e',font:{size:9}},grid:{color:'rgba(255,255,255,.04)'},beginAtZero:true}
+      }
+    }
+  });
+}
+
+function renderCenter(data) {
+  currentData = data;
+  document.getElementById('searchCount').textContent = `${data.length} registro${data.length!==1?'s':''}`;
+
+  // KPIs
+  const ofic = data.filter(r=>r['NIVEL'].includes('OFICIALIZADO')).length;
+  const cand = data.filter(r=>r['NIVEL']==='CANDIDATO(A)').length;
+  const co = data.filter(r=>r['NIVEL']==='CULTO OFICIAL'||r['NIVEL']==='RJM / CULTO OFICIAL').length;
+  const instr = data.filter(r=>r['CARGO/MINISTÉRIO'].startsWith('INSTRU')).length;
+  const enc = data.filter(r=>r['CARGO/MINISTÉRIO'].startsWith('ENCARR')).length;
+  const nInst = new Set(data.map(r=>r['INSTRUMENTO'])).size;
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi"><div class="num">${data.length}</div><div class="lbl">Total</div></div>
+    <div class="kpi k2"><div class="num">${ofic}</div><div class="lbl">Oficializados</div></div>
+    <div class="kpi k3"><div class="num">${cand}</div><div class="lbl">Candidatos</div></div>
+    <div class="kpi k4"><div class="num">${co}</div><div class="lbl">Culto Oficial</div></div>
+    <div class="kpi k5"><div class="num">${instr+enc}</div><div class="lbl">Instrutores+Enc.</div></div>
+    <div class="kpi" style="border-top-color:var(--accent3)"><div class="num">${nInst}</div><div class="lbl">Instrumentos</div></div>`;
+
+  // Charts
+  const ic = sortObj(count(data,'INSTRUMENTO')).slice(0,10);
+  charts['chartInst'] = makeChart('chartInst','bar',ic.map(x=>x[0]),ic.map(x=>x[1]),COLORS,false);
+  const nc = sortObj(count(data,'NIVEL'));
+  charts['chartNivel'] = makeChart('chartNivel','doughnut',nc.map(x=>x[0]),nc.map(x=>x[1]),nc.map(x=>NIVEL_COLORS[x[0]]||'#555'));
+  const cc = sortObj(count(data,'CARGO/MINISTÉRIO'));
+  charts['chartCargo'] = makeChart('chartCargo','pie',cc.map(x=>x[0]),cc.map(x=>x[1]),cc.map(x=>CARGO_COLORS[x[0]]||'#555'));
+  const lc = sortObj(count(data,'LOCALIDADE')).slice(0,10);
+  charts['chartLocal'] = makeChart('chartLocal','bar',lc.map(x=>x[0]),lc.map(x=>x[1]),lc.map((_,i)=>COLORS[i%COLORS.length]),false);
+  makeStackedChart('chartStack', data);
+
+  // Table
+  const label = data.length > 200 ? `(mostrando ${Math.min(data.length,300)} de ${data.length})` : `(${data.length} registro${data.length!==1?'s':''})`;
+  document.getElementById('tableCountLabel').textContent = label;
+  const toShow = data.slice(0,300);
+  let rows = toShow.map((r,i)=>`<tr>
+    <td>${i+1}</td>
+    <td><strong>${r['NOME']}</strong></td>
+    <td><span class="tag">${r['INSTRUMENTO']}</span></td>
+    <td style="font-size:.75rem;color:var(--text2)">${r['LOCALIDADE']}</td>
+    <td>${cBadge(r['CARGO/MINISTÉRIO'])}</td>
+    <td>${nBadge(r['NIVEL'])}</td></tr>`).join('');
+  if(!rows) rows = `<tr><td colspan="6" class="empty">Nenhum resultado encontrado</td></tr>`;
+  document.getElementById('mainTbody').innerHTML = rows;
+}
+
+// Event listeners for search/filter
+['searchName','filterInst','filterLocal','filterCargo','filterNivel'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('input', ()=>{ renderCenter(getFiltered()); });
+  if(el && el.tagName==='SELECT') el.addEventListener('change', ()=>{ renderCenter(getFiltered()); });
+});
+
+// Init
+buildLists();
+buildSelects();
+renderCenter(RAW);
+</script>
+</body>
+</html>
